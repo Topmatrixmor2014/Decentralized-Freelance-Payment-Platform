@@ -101,6 +101,8 @@ const baseSchema = z.object({
   METRICS_USER: z.string().optional(),
   METRICS_PASSWORD: z.string().optional(),
   METRICS_TOKEN: z.string().optional(),
+  // Explicit opt-in for unauthenticated metrics in local development only.
+  ALLOW_UNAUTHENTICATED_METRICS: strictBoolean(false),
   CLEANUP_INTERVAL_MS: z.coerce.number().int().min(0).default(15 * 60 * 1000),
   DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),
   DATABASE_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
@@ -137,6 +139,18 @@ const baseSchema = z.object({
   }
   if (env.METRICS_TOKEN !== undefined && env.METRICS_TOKEN.trim() === "") {
     issue(["METRICS_TOKEN"], "must not be an empty string; leave it unset instead");
+  }
+  if (env.METRICS_USER !== undefined && env.METRICS_USER.trim() === "") {
+    issue(["METRICS_USER"], "must not be an empty string; leave it unset instead");
+  }
+  if (env.METRICS_PASSWORD !== undefined && env.METRICS_PASSWORD.trim() === "") {
+    issue(["METRICS_PASSWORD"], "must not be an empty string; leave it unset instead");
+  }
+  if (env.ALLOW_UNAUTHENTICATED_METRICS && isProduction) {
+    issue(
+      ["ALLOW_UNAUTHENTICATED_METRICS"],
+      "must be false in production; unauthenticated metrics are only allowed in local development",
+    );
   }
 
   if (!isProduction) return;
@@ -248,6 +262,12 @@ const baseSchema = z.object({
     issue(
       ["METRICS_TOKEN"],
       "metrics authentication is required in production: set METRICS_TOKEN or METRICS_USER + METRICS_PASSWORD",
+    );
+  }
+  if (env.ALLOW_UNAUTHENTICATED_METRICS) {
+    issue(
+      ["ALLOW_UNAUTHENTICATED_METRICS"],
+      "must be false in production; unauthenticated metrics are only allowed in local development",
     );
   }
 
